@@ -11,6 +11,7 @@
   --shu: #a63c2e;         /* vermilion: wrong cells (error accent) */
   --line: #b9b2a4;        /* thin cell lines */
   --block-line: #2b2b2b;  /* thick 3x3 block lines */
+  --sumi-soft: #6f6a5f;   /* soft ink: less prominent keypad counts */
 }
 
 body {
@@ -139,4 +140,67 @@ h1 {
   background: rgba(166, 60, 46, 0.12);
   outline: 2px dotted var(--shu);
   outline-offset: -2px;
+}
+
+/* Numeric keypad below the board: numbers 1-9 (each showing its remaining
+   count) plus a delete button. Minimal, functional, japanese-design spirit. */
+#keypad {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.4rem;
+  width: max-content;
+  max-width: 100%;
+  margin: 1.25rem auto 0;
+}
+
+.keypad-button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.1rem;
+  box-sizing: border-box;
+  min-width: 2.6rem;
+  min-height: 3rem;
+  padding: 0.3rem 0.4rem;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--washi-cell);
+  color: var(--sumi);
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.keypad-button:hover:not(:disabled) {
+  border-color: var(--sumi);
+}
+
+/* The numeric value: prominent (large, bold). */
+.keypad-value {
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* The remaining count: deliberately less prominent than the value — smaller
+   font, lighter soft-ink color, normal weight. */
+.keypad-count {
+  font-size: 0.7rem;
+  font-weight: 400;
+  line-height: 1;
+  color: var(--sumi-soft);
+}
+
+/* Delete button: same base shape, shu (vermilion) glyph to signal removal. */
+.keypad-delete .keypad-value {
+  color: var(--shu);
+}
+
+/* Disabled (remaining count 0): dimmed with reduced opacity AND a dashed
+   border — a shape/opacity difference, never color alone. */
+.keypad-button:disabled {
+  opacity: 0.45;
+  border-style: dashed;
+  cursor: default;
 }

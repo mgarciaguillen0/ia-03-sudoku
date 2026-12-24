@@ -1,13 +1,16 @@
 // Entry point: thin DOM layer. It loads a puzzle, creates the initial game
-// state and renders the board. All board structure comes from the pure
-// buildBoardModel function (js/render.js), all selection/highlight logic from
-// the pure functions in js/selection.js, and all conflict marking from the pure
-// functions in js/conflicts.js; this file only creates DOM elements from those
-// models and contains no game logic.
+// state and renders the board and the numeric keypad. All board structure
+// comes from the pure buildBoardModel function (js/render.js), the keypad
+// from the pure buildKeypadModel function (js/keypad.js), all
+// selection/highlight logic from the pure functions in js/selection.js, and
+// all conflict marking from the pure functions in js/conflicts.js; this file
+// only creates DOM elements from those models and contains no game logic.
 
 import { loadPuzzle } from './loader.js';
-import { createInitialState } from './state.js';
+import { createInitialState, clearCell } from './state.js';
+import { placeNumber } from './entry.js';
 import { buildBoardModel } from './render.js';
+import { buildKeypadModel } from './keypad.js';
 import { getHighlightedCells, selectCell, applySelectionToModel } from './selection.js';
 import { getConflictCells, applyConflictsToModel } from './conflicts.js';
 import { puzzle } from '../data/puzzle-easy.js';
@@ -35,13 +38,65 @@ function renderBoard(boardElement, state, selectedIndex) {
   boardElement.appendChild(fragment);
 }
 
+// Renders the keypad below the board from the pure keypad model (js/keypad.js).
+// The model is recomputed from the CURRENT state on every render, so the
+// remaining counts are always up to date after every move. Number buttons
+// show the number (prominent) and its remaining count (less prominent); a
+// button whose count is 0 gets the disabled attribute (dimmed style). The
+// delete button has no count and is never disabled by count.
+function renderKeypad(keypadElement, state) {
+  const model = buildKeypadModel(state);
+  keypadElement.textContent = ''; // clear previous render
+
+  const fragment = document.createDocumentFragment();
+  for (const button of model.buttons) {
+    const element = document.createElement('button');
+    element.type = 'button';
+    element.className =
+      button.kind === 'delete' ? 'keypad-button keypad-delete' : 'keypad-button keypad-number';
+    element.disabled = button.disabled;
+
+    if (button.kind === 'delete') {
+      element.dataset.action = 'delete';
+      element.setAttribute('aria-label', 'Delete');
+      const value = document.createElement('span');
+      value.className = 'keypad-value';
+      value.textContent = '⌫';
+      element.appendChild(value);
+    } else {
+      element.dataset.action = 'number';
+      element.dataset.value = String(button.value);
+      element.setAttribute('aria-label', `Place ${button.value}, ${button.remaining} remaining`);
+      const value = document.createElement('span');
+      value.className = 'keypad-value';
+      value.textContent = String(button.value);
+      const count = document.createElement('span');
+      count.className = 'keypad-count';
+      count.textContent = String(button.remaining);
+      element.appendChild(value);
+      element.appendChild(count);
+    }
+    fragment.appendChild(element);
+  }
+  keypadElement.appendChild(fragment);
+}
+
 const board = document.getElementById('board');
 if (board !== null) {
   const game = loadPuzzle(puzzle);
   let state = createInitialState(game);
   let selectedIndex = null; // at most one selected cell at any time
 
-  renderBoard(board, state, selectedIndex);
+  const keypad = document.getElementById('keypad');
+
+  // Renders the board and the keypad together, so the counts are updated
+  // after every move (selection change, placement or deletion).
+  function render() {
+    renderBoard(board, state, selectedIndex);
+    if (keypad !== null) renderKeypad(keypad, state);
+  }
+
+  render();
 
   // Clicking or tapping a cell selects it; selecting a second cell deselects
   // the first (selectCell is pure and always returns exactly one selection).
@@ -51,6 +106,32 @@ if (board !== null) {
     const index = Number(target.dataset.index);
     if (!Number.isInteger(index) || index < 0 || index > 80) return;
     selectedIndex = selectCell(selectedIndex, index);
-    renderBoard(board, state, selectedIndex);
+    render();
   });
+
+  // Keypad clicks: a number button places that number in the selected cell
+  // (judged against the solution by the pure placeNumber); the delete button
+  // clears the selected cell (pure clearCell). With no cell selected, clicks
+  // are a no-op. After every move the board and keypad are re-rendered, so
+  // the remaining counts reflect the new state.
+  if (keypad !== null) {
+    keypad.addEventListener('click', (event) => {
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+      const button = target.closest('button.keypad-button');
+      if (button === null || button.disabled) return;
+      if (selectedIndex === null) return; // no cell selected: no-op
+
+      if (button.dataset.action === 'delete') {
+        state = clearCell(state, selectedIndex);
+      } else if (button.dataset.action === 'number') {
+        const value = Number(button.dataset.value);
+        if (!Number.isInteger(value) || value < 1 || value > 9) return;
+        state = placeNumber(state, selectedIndex, value, game.solution);
+      } else {
+        return;
+      }
+      render();
+    });
+  }
 }
