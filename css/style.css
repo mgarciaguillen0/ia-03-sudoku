@@ -89,3 +89,25 @@ h1 {
   font-weight: 400;
   color: var(--sumi);
 }
+
+/* Cells are clickable/tappable: pointer affordance. */
+.cell {
+  cursor: pointer;
+}
+
+/* Soft highlight: the row, column and 3x3 block of the selected cell.
+   Subtle ai (indigo) wash, clearly lighter than the selected cell and
+   without an outline, so the two states differ by tone AND shape. */
+.cell-highlight {
+  background: rgba(44, 79, 124, 0.10);
+}
+
+/* Selected cell: clearly visible, distinct from highlighted cells by a
+   stronger ai wash, an inset sumi outline (shape, not color alone) and
+   bold weight. */
+.cell-selected {
+  background: rgba(44, 79, 124, 0.28);
+  outline: 2px solid var(--sumi);
+  outline-offset: -2px;
+  font-weight: 700;
+}
