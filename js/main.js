@@ -8,10 +8,11 @@
 // only creates DOM elements from those models and contains no game logic.
 
 import { loadPuzzle } from './loader.js';
-import { createInitialState, clearCell } from './state.js';
+import { createInitialState, clearCell, CELL_STATE } from './state.js';
 import { placeNumber } from './entry.js';
 import { buildBoardModel } from './render.js';
-import { buildKeypadModel } from './keypad.js';
+import { buildKeypadModel, getRemainingCounts } from './keypad.js';
+import { moveSelection, DIRECTIONS } from './keyboard.js';
 import { getHighlightedCells, selectCell, applySelectionToModel } from './selection.js';
 import { getConflictCells, applyConflictsToModel } from './conflicts.js';
 import {
@@ -157,4 +158,66 @@ if (board !== null) {
       render();
     });
   }
+
+  // Keyboard input (T10): a thin DOM layer over the pure functions. Arrow keys
+  // move the selection with the pure moveSelection (clamped, never leaves the
+  // board); keys 1-9 place a number with the same pure placeNumber used by the
+  // keypad; Backspace/Delete delete with the pure clearCell. After every key
+  // action the board and keypad are re-rendered. Mouse/touch behaviour is
+  // unchanged.
+  document.addEventListener('keydown', (event) => {
+    const key = event.key;
+
+    // Arrow keys move the selection within the board.
+    if (
+      key === 'ArrowUp' ||
+      key === 'ArrowDown' ||
+      key === 'ArrowLeft' ||
+      key === 'ArrowRight'
+    ) {
+      if (selectedIndex === null) return; // nothing selected yet: no movement
+      const direction =
+        key === 'ArrowUp'
+          ? DIRECTIONS.UP
+          : key === 'ArrowDown'
+            ? DIRECTIONS.DOWN
+            : key === 'ArrowLeft'
+              ? DIRECTIONS.LEFT
+              : DIRECTIONS.RIGHT;
+      selectedIndex = moveSelection(selectedIndex, direction);
+      render();
+      return;
+    }
+
+    // Number keys 1-9: place that number in the selected cell with the same
+    // rules as the keypad button (correct locks, wrong marks and counts). The
+    // pressed number is always selected for highlighting (lastPressedNumber),
+    // even when the cell is initial/correct (placeNumber refuses it) or the
+    // number has no remaining placements left (count 0 cannot be entered).
+    if (key >= '1' && key <= '9') {
+      const value = Number(key);
+      lastPressedNumber = value; // the pressed number is selected for highlighting
+      if (selectedIndex !== null) {
+        const counts = getRemainingCounts(state);
+        const cell = state.cells[selectedIndex];
+        const placeable =
+          (cell.state === CELL_STATE.EMPTY || cell.state === CELL_STATE.WRONG) &&
+          counts[value] > 0;
+        if (placeable) {
+          state = placeNumber(state, selectedIndex, value, game.solution);
+        }
+      }
+      render();
+      return;
+    }
+
+    // Backspace or Delete deletes the selected cell only if it is wrong
+    // (clearCell refuses initial/correct cells).
+    if (key === 'Backspace' || key === 'Delete') {
+      if (selectedIndex === null) return; // no cell selected: no-op
+      state = clearCell(state, selectedIndex);
+      render();
+      return;
+    }
+  });
 }
