@@ -31,6 +31,9 @@ body {
 }
 
 main {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 30rem; /* keeps the column readable on wide desktops */
   padding: 2rem 1rem;
   text-align: center;
 }
@@ -43,12 +46,17 @@ h1 {
 }
 
 /* Board: 9x9 grid. Thin lines between cells, thick lines between 3x3 blocks.
-   The outer frame is the container's border. */
+   The outer frame is the container's border.
+   Responsive (T14): the board scales to the viewport — fluid tracks (1fr)
+   inside a square box whose width is min(100%, 26rem), so it fits small
+   screens without horizontal scrolling and never grows huge on desktop. */
 #board {
   display: grid;
-  grid-template-columns: repeat(9, 2.5rem);
-  grid-template-rows: repeat(9, 2.5rem);
-  width: max-content;
+  grid-template-columns: repeat(9, 1fr);
+  grid-template-rows: repeat(9, 1fr);
+  box-sizing: border-box;
+  width: min(100%, 26rem);
+  aspect-ratio: 1 / 1;
   margin: 0 auto;
   border: 3px solid var(--block-line);
   background: var(--washi-cell);
@@ -62,7 +70,9 @@ h1 {
   box-sizing: border-box;
   border-right: 1px solid var(--line);
   border-bottom: 1px solid var(--line);
-  font-size: 1.25rem;
+  /* Fluid number size (T14): scales with the viewport so digits stay
+     readable on small screens and never overflow their cell. */
+  font-size: clamp(0.85rem, 3.2vw, 1.25rem);
   line-height: 1;
   user-select: none;
 }
@@ -197,14 +207,15 @@ h1 {
 }
 
 /* Numeric keypad below the board: numbers 1-9 (each showing its remaining
-   count) plus a delete button. Minimal, functional, japanese-design spirit. */
+   count) plus a delete button. Minimal, functional, japanese-design spirit.
+   Responsive (T14): a 5-column grid aligned with the board width, so all
+   ten buttons stay visible and reachable on small screens (2 rows). */
 #keypad {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 0.4rem;
-  width: max-content;
-  max-width: 100%;
+  box-sizing: border-box;
+  width: min(100%, 26rem);
   margin: 1.25rem auto 0;
 }
 
@@ -215,9 +226,9 @@ h1 {
   justify-content: center;
   gap: 0.1rem;
   box-sizing: border-box;
-  min-width: 2.6rem;
-  min-height: 3rem;
-  padding: 0.3rem 0.4rem;
+  min-width: 0; /* let the grid track size the button */
+  min-height: 3rem; /* 48px: comfortable touch target on every screen */
+  padding: 0.3rem 0.2rem;
   border: 1px solid var(--line);
   border-radius: 4px;
   background: var(--washi-cell);
@@ -355,4 +366,55 @@ h1 {
 /* Restart button: sits under the level selector, same base shape. */
 #restart-button {
   margin: 0 0 1.25rem;
+}
+
+/* ---------------------------------------------------------------------------
+   Responsive breakpoints (T14). The fluid base rules above already adapt the
+   board and keypad to any width (board: min(100%, 26rem) square with 1fr
+   tracks; keypad: 5-column grid of the same width). These queries tune
+   spacing and scale per device class: mobile < 600px, tablet 600-1024px,
+   desktop > 1024px. No horizontal scrolling at any width.
+   --------------------------------------------------------------------------- */
+
+/* Mobile: tighter margins so the board gets as much width as possible.
+   Touch targets stay large: keypad buttons keep min-height 3rem (48px)
+   and the grid gives each button ~50px width on a 320px screen. */
+@media (max-width: 599px) {
+  main {
+    padding: 1.25rem 0.75rem;
+  }
+
+  h1 {
+    font-size: 1.35rem;
+    letter-spacing: 0.25em;
+    margin-bottom: 1rem;
+  }
+
+  #error-counter {
+    margin-bottom: 1rem;
+  }
+
+  #restart-button {
+    margin-bottom: 1rem;
+  }
+}
+
+/* Tablet: a little more breathing room around the board. */
+@media (min-width: 600px) and (max-width: 1024px) {
+  main {
+    padding: 2rem 1.5rem;
+  }
+}
+
+/* Desktop: the board may grow slightly beyond the mobile cap while staying
+   centered and comfortably sized. */
+@media (min-width: 1025px) {
+  main {
+    max-width: 32rem;
+  }
+
+  #board,
+  #keypad {
+    width: min(100%, 28rem);
+  }
 }
