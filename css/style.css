@@ -130,3 +130,13 @@ h1 {
   outline-offset: -2px;
   font-weight: 700;
 }
+
+/* Conflict mark: cells in the same row, column or 3x3 block as a wrong number
+   that hold that same number. Distinct from every other state by a dotted shu
+   (vermilion) outline — a shape difference, never color alone — plus a faint
+   shu wash. The wrong cell itself keeps its own 'cell-wrong' mark. */
+.cell-conflict {
+  background: rgba(166, 60, 46, 0.12);
+  outline: 2px dotted var(--shu);
+  outline-offset: -2px;
+}
