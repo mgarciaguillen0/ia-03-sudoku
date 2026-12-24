@@ -12,6 +12,16 @@
     <!-- Error counter: shows the number of wrong placements so far; updated
          by js/main.js from state.errorCount on every render -->
     <p id="error-counter" aria-live="polite"></p>
+    <!-- Level selector (T12): Easy / Hard buttons; js/main.js starts a new
+         game with the chosen puzzle. The active level is marked with
+         aria-pressed (bold style, not color alone) -->
+    <div id="level-selector" role="group" aria-label="Level">
+      <button type="button" data-level="easy" aria-pressed="true">Easy</button>
+      <button type="button" data-level="hard" aria-pressed="false">Hard</button>
+    </div>
+    <!-- Restart button (T12): returns the current level's puzzle to its
+         initial state and zeroes the error counter; wired by js/main.js -->
+    <button type="button" id="restart-button">Restart</button>
     <!-- Empty placeholder for the board; filled by js/main.js in later tasks -->
     <div id="board" aria-label="Sudoku board"></div>
     <!-- End-of-game message: shown by js/main.js (with the number of errors)

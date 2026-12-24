@@ -9,7 +9,7 @@
 // only creates DOM elements from those models and contains no game logic.
 
 import { loadPuzzle } from './loader.js';
-import { createInitialState, clearCell, CELL_STATE } from './state.js';
+import { clearCell, CELL_STATE } from './state.js';
 import { placeNumber } from './entry.js';
 import { buildBoardModel } from './render.js';
 import { buildKeypadModel, getRemainingCounts } from './keypad.js';
@@ -23,7 +23,9 @@ import {
   getSoftHighlightRowsCols,
   applyNumberHighlightsToModel,
 } from './selectedNumber.js';
-import { puzzle } from '../data/puzzle-easy.js';
+import { selectLevel, freshGame } from './restart.js';
+import { puzzle as easyPuzzle } from '../data/puzzle-easy.js';
+import { puzzle as hardPuzzle } from '../data/puzzle-hard.js';
 
 function renderBoard(boardElement, state, selectedIndex, lastPressedNumber) {
   const model = buildBoardModel(state);
@@ -103,10 +105,14 @@ function renderKeypad(keypadElement, state) {
 
 const board = document.getElementById('board');
 if (board !== null) {
-  const game = loadPuzzle(puzzle);
-  let state = createInitialState(game);
-  let selectedIndex = null; // at most one selected cell at any time
-  let lastPressedNumber = null; // last numeric keypad button pressed (for highlighting)
+  // Both puzzles are loaded and validated up front (T12): the easy puzzle is
+  // the default game, and the level selector switches between them.
+  const games = [loadPuzzle(easyPuzzle), loadPuzzle(hardPuzzle)];
+  let game = games[0]; // the easy puzzle is the default game
+  // The fresh game context (state + selection + last pressed number) comes
+  // from the pure freshGame (js/restart.js); restarting or changing level
+  // re-applies it to the chosen puzzle.
+  let { state, selectedIndex, lastPressedNumber } = freshGame(game);
 
   const keypad = document.getElementById('keypad');
   const errorCounter = document.getElementById('error-counter');
@@ -132,6 +138,54 @@ if (board !== null) {
   }
 
   render();
+
+  // Restart button (T12): returns the CURRENT level's puzzle to its initial
+  // state — entered cells cleared, error counter zeroed and end message
+  // cleared (render derives both from the fresh state). The selection and the
+  // last pressed number are reset too, so the board, keypad counts and
+  // highlights all reflect the fresh state. This control is NOT gated by
+  // isGameComplete: restarting works even when the game is complete.
+  const restartButton = document.getElementById('restart-button');
+  if (restartButton !== null) {
+    restartButton.addEventListener('click', () => {
+      const fresh = freshGame(game);
+      state = fresh.state;
+      selectedIndex = fresh.selectedIndex;
+      lastPressedNumber = fresh.lastPressedNumber;
+      render();
+    });
+  }
+
+  // Level selector (T12): two buttons, Easy and Hard. Clicking one loads that
+  // level's puzzle with the pure selectLevel and starts a new game with a
+  // fresh state (pure freshGame): zero errors, no selection, no highlights.
+  // The active button is marked with aria-pressed and a bold style (not color
+  // alone). Like restart, this control is NOT gated by isGameComplete.
+  const levelSelector = document.getElementById('level-selector');
+  if (levelSelector !== null) {
+    const levelButtons = Array.from(levelSelector.querySelectorAll('button[data-level]'));
+    const markActiveLevel = (levelName) => {
+      for (const button of levelButtons) {
+        button.setAttribute('aria-pressed', String(button.dataset.level === levelName));
+      }
+    };
+    markActiveLevel(game.level);
+    levelSelector.addEventListener('click', (event) => {
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+      const button = target.closest('button[data-level]');
+      if (button === null) return;
+      const chosen = selectLevel(button.dataset.level, games);
+      if (chosen === game) return; // already playing this level: no-op
+      game = chosen;
+      const fresh = freshGame(game);
+      state = fresh.state;
+      selectedIndex = fresh.selectedIndex;
+      lastPressedNumber = fresh.lastPressedNumber;
+      markActiveLevel(game.level);
+      render();
+    });
+  }
 
   // Clicking or tapping a cell selects it; selecting a second cell deselects
   // the first (selectCell is pure and always returns exactly one selection).
