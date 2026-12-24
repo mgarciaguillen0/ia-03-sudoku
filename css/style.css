@@ -122,6 +122,27 @@ h1 {
   background: rgba(44, 79, 124, 0.10);
 }
 
+/* Selected-number highlighting (T09), additive to the selection highlight.
+   SOFT tone: every row and column where the selected number already appears,
+   entirely — a faint ai (indigo) wash, clearly lighter than the strong tone
+   and without an outline, so the two tones differ by intensity AND shape.
+   Defined BEFORE .cell-selected / .cell-conflict so those distinct marks
+   keep precedence in the cascade. */
+.cell-number-soft {
+  background: rgba(44, 79, 124, 0.08);
+}
+
+/* STRONG tone: every cell containing the selected number. A saturated ai
+   wash plus a solid inset sumi outline — a shape difference, never color
+   alone — and bold weight. The strong tone takes precedence over the soft
+   one: the pure model never gives a cell both classes. */
+.cell-number-strong {
+  background: rgba(44, 79, 124, 0.30);
+  outline: 2px solid var(--sumi);
+  outline-offset: -2px;
+  font-weight: 700;
+}
+
 /* Selected cell: clearly visible, distinct from highlighted cells by a
    stronger ai wash, an inset sumi outline (shape, not color alone) and
    bold weight. */

@@ -2,8 +2,9 @@
 // state and renders the board and the numeric keypad. All board structure
 // comes from the pure buildBoardModel function (js/render.js), the keypad
 // from the pure buildKeypadModel function (js/keypad.js), all
-// selection/highlight logic from the pure functions in js/selection.js, and
-// all conflict marking from the pure functions in js/conflicts.js; this file
+// selection/highlight logic from the pure functions in js/selection.js, the
+// selected-number highlighting from the pure functions in js/selectedNumber.js,
+// and all conflict marking from the pure functions in js/conflicts.js; this file
 // only creates DOM elements from those models and contains no game logic.
 
 import { loadPuzzle } from './loader.js';
@@ -13,18 +14,34 @@ import { buildBoardModel } from './render.js';
 import { buildKeypadModel } from './keypad.js';
 import { getHighlightedCells, selectCell, applySelectionToModel } from './selection.js';
 import { getConflictCells, applyConflictsToModel } from './conflicts.js';
+import {
+  getSelectedNumber,
+  getStrongHighlightCells,
+  getSoftHighlightRowsCols,
+  applyNumberHighlightsToModel,
+} from './selectedNumber.js';
 import { puzzle } from '../data/puzzle-easy.js';
 
-function renderBoard(boardElement, state, selectedIndex) {
+function renderBoard(boardElement, state, selectedIndex, lastPressedNumber) {
   const model = buildBoardModel(state);
   // Apply the selection classes from the pure highlight result (recalculated
   // on every render, i.e. whenever the selection changes).
   const selectedModel =
     selectedIndex === null ? model : applySelectionToModel(model, selectedIndex);
+  // Apply the selected-number highlighting from the pure results, recalculated
+  // from the CURRENT state and selection on every render (never cached): the
+  // selected number is the selected cell's value or the last keypad button
+  // pressed; strong highlight = every cell containing it, soft highlight =
+  // every row and column where it already appears. Additive to the T05
+  // selection highlight; no cell state is changed, only classes are added.
+  const selectedNumber = getSelectedNumber(state, selectedIndex, lastPressedNumber);
+  const strongCells = getStrongHighlightCells(state, selectedNumber);
+  const { rows, cols } = getSoftHighlightRowsCols(state, selectedNumber);
+  const numberModel = applyNumberHighlightsToModel(selectedModel, strongCells, rows, cols);
   // Apply the conflict mark from the pure conflict result, recalculated from
   // the CURRENT state on every render (so it disappears when a wrong cell is
   // corrected or deleted). No cell state is changed; only a class is added.
-  const conflictModel = applyConflictsToModel(selectedModel, getConflictCells(state));
+  const conflictModel = applyConflictsToModel(numberModel, getConflictCells(state));
   boardElement.textContent = ''; // clear previous render
 
   const fragment = document.createDocumentFragment();
@@ -86,13 +103,14 @@ if (board !== null) {
   const game = loadPuzzle(puzzle);
   let state = createInitialState(game);
   let selectedIndex = null; // at most one selected cell at any time
+  let lastPressedNumber = null; // last numeric keypad button pressed (for highlighting)
 
   const keypad = document.getElementById('keypad');
 
   // Renders the board and the keypad together, so the counts are updated
   // after every move (selection change, placement or deletion).
   function render() {
-    renderBoard(board, state, selectedIndex);
+    renderBoard(board, state, selectedIndex, lastPressedNumber);
     if (keypad !== null) renderKeypad(keypad, state);
   }
 
@@ -110,24 +128,29 @@ if (board !== null) {
   });
 
   // Keypad clicks: a number button places that number in the selected cell
-  // (judged against the solution by the pure placeNumber); the delete button
-  // clears the selected cell (pure clearCell). With no cell selected, clicks
-  // are a no-op. After every move the board and keypad are re-rendered, so
-  // the remaining counts reflect the new state.
+  // (judged against the solution by the pure placeNumber) AND selects that
+  // number for highlighting (lastPressedNumber); the delete button clears the
+  // selected cell (pure clearCell). With no cell selected, placements are a
+  // no-op, but pressing a number button still selects it for highlighting.
+  // After every move the board and keypad are re-rendered, so the remaining
+  // counts and the number highlights reflect the new state.
   if (keypad !== null) {
     keypad.addEventListener('click', (event) => {
       const target = event.target;
       if (!(target instanceof Element)) return;
       const button = target.closest('button.keypad-button');
       if (button === null || button.disabled) return;
-      if (selectedIndex === null) return; // no cell selected: no-op
 
       if (button.dataset.action === 'delete') {
+        if (selectedIndex === null) return; // no cell selected: no-op
         state = clearCell(state, selectedIndex);
       } else if (button.dataset.action === 'number') {
         const value = Number(button.dataset.value);
         if (!Number.isInteger(value) || value < 1 || value > 9) return;
-        state = placeNumber(state, selectedIndex, value, game.solution);
+        lastPressedNumber = value; // the pressed number is selected for highlighting
+        if (selectedIndex !== null) {
+          state = placeNumber(state, selectedIndex, value, game.solution);
+        }
       } else {
         return;
       }
