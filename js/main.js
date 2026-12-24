@@ -1,0 +1,1 @@
+// Entry point. Placeholder: game logic and UI are added in later tasks.

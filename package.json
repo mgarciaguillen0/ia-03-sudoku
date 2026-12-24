@@ -1,0 +1,10 @@
+{
+  "name": "sudoku",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Simple Sudoku web game (HTML, CSS, JavaScript)",
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/"
+  }
+}
