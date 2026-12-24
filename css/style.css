@@ -1,1 +1,91 @@
-/* Sudoku styles. Placeholder: visual design is added in later tasks. */
+/* Sudoku styles — minimal, functional, japanese-design spirit.
+   Palette: sumi (ink), washi (paper), ai (indigo), shu/aka (red accent).
+   Full design pass is a later task (T13); keep this minimal. */
+
+:root {
+  --sumi: #2b2b2b;        /* ink: main text and block lines */
+  --washi: #f6f1e7;       /* paper: page background */
+  --washi-cell: #fbf8f1;  /* lighter paper: cell background */
+  --ai: #2c4f7c;          /* indigo: given-cell text */
+  --line: #b9b2a4;        /* thin cell lines */
+  --block-line: #2b2b2b;  /* thick 3x3 block lines */
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  background: var(--washi);
+  color: var(--sumi);
+  font-family: "Hiragino Sans", "Yu Gothic", "Noto Sans JP", system-ui, sans-serif;
+}
+
+main {
+  padding: 2rem 1rem;
+  text-align: center;
+}
+
+h1 {
+  font-size: 1.6rem;
+  font-weight: 600;
+  letter-spacing: 0.35em;
+  margin: 0 0 1.5rem;
+}
+
+/* Board: 9x9 grid. Thin lines between cells, thick lines between 3x3 blocks.
+   The outer frame is the container's border. */
+#board {
+  display: grid;
+  grid-template-columns: repeat(9, 2.5rem);
+  grid-template-rows: repeat(9, 2.5rem);
+  width: max-content;
+  margin: 0 auto;
+  border: 3px solid var(--block-line);
+  background: var(--washi-cell);
+}
+
+.cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  font-size: 1.25rem;
+  line-height: 1;
+  user-select: none;
+}
+
+/* Remove the trailing inner edges: the container border draws the frame. */
+.cell:nth-child(9n) {
+  border-right: none;
+}
+
+.cell:nth-last-child(-n + 9) {
+  border-bottom: none;
+}
+
+/* Thicker lines between 3x3 blocks (internal boundaries only). */
+.cell.block-right {
+  border-right: 2px solid var(--block-line);
+}
+
+.cell.block-bottom {
+  border-bottom: 2px solid var(--block-line);
+}
+
+/* Initial (given) cells: distinct from empty cells by weight and color,
+   never by color alone. */
+.cell-initial {
+  font-weight: 700;
+  color: var(--ai);
+}
+
+/* Cells written by the player (empty/correct/wrong states): normal weight. */
+.cell-empty,
+.cell-correct,
+.cell-wrong {
+  font-weight: 400;
+  color: var(--sumi);
+}
