@@ -7,6 +7,8 @@
   --washi: #f6f1e7;       /* paper: page background */
   --washi-cell: #fbf8f1;  /* lighter paper: cell background */
   --ai: #2c4f7c;          /* indigo: given-cell text */
+  --matsu: #3d6b52;       /* pine green: player-confirmed correct cells */
+  --shu: #a63c2e;         /* vermilion: wrong cells (error accent) */
   --line: #b9b2a4;        /* thin cell lines */
   --block-line: #2b2b2b;  /* thick 3x3 block lines */
 }
@@ -82,12 +84,29 @@ h1 {
   color: var(--ai);
 }
 
-/* Cells written by the player (empty/correct/wrong states): normal weight. */
-.cell-empty,
-.cell-correct,
-.cell-wrong {
+/* Cells written by the player: normal weight. */
+.cell-empty {
   font-weight: 400;
   color: var(--sumi);
+}
+
+/* Correct cells (locked): distinct from initial cells by color (matsu green
+   vs ai indigo) AND by decoration (underline), never by color alone. */
+.cell-correct {
+  font-weight: 600;
+  color: var(--matsu);
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+
+/* Wrong cells (errors): clearly marked with shu (vermilion) and a wavy
+   underline — decoration, not color alone. They can be corrected or deleted. */
+.cell-wrong {
+  font-weight: 400;
+  color: var(--shu);
+  text-decoration: underline wavy;
+  text-underline-offset: 3px;
 }
 
 /* Cells are clickable/tappable: pointer affordance. */
