@@ -9,8 +9,14 @@
 <body>
   <main>
     <h1>Sudoku</h1>
+    <!-- Error counter: shows the number of wrong placements so far; updated
+         by js/main.js from state.errorCount on every render -->
+    <p id="error-counter" aria-live="polite"></p>
     <!-- Empty placeholder for the board; filled by js/main.js in later tasks -->
     <div id="board" aria-label="Sudoku board"></div>
+    <!-- End-of-game message: shown by js/main.js (with the number of errors)
+         when the pure isGameComplete says the game is over -->
+    <p id="end-message" role="status" hidden></p>
     <!-- Numeric keypad (numbers 1-9 with remaining counts, plus delete);
          filled by js/main.js from the pure keypad model (js/keypad.js) -->
     <div id="keypad" aria-label="Numeric keypad"></div>

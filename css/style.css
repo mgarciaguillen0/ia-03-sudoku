@@ -225,3 +225,31 @@ h1 {
   border-style: dashed;
   cursor: default;
 }
+
+/* Error counter (T11): small, less prominent line under the title showing
+   the number of wrong placements so far. Derived from state.errorCount on
+   every render. */
+#error-counter {
+  margin: -0.75rem 0 1.25rem;
+  font-size: 0.85rem;
+  font-weight: 400;
+  letter-spacing: 0.08em;
+  color: var(--sumi-soft);
+}
+
+/* End-of-game message (T11): shown when the game is complete, with the
+   number of errors. Clear and functional: a washi panel with a solid sumi
+   border (a shape difference, never color alone) and bold text. */
+#end-message {
+  width: max-content;
+  max-width: 100%;
+  margin: 1.25rem auto 0;
+  padding: 0.6rem 1.2rem;
+  border: 2px solid var(--sumi);
+  border-radius: 4px;
+  background: var(--washi-cell);
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  color: var(--sumi);
+}

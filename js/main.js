@@ -4,7 +4,8 @@
 // from the pure buildKeypadModel function (js/keypad.js), all
 // selection/highlight logic from the pure functions in js/selection.js, the
 // selected-number highlighting from the pure functions in js/selectedNumber.js,
-// and all conflict marking from the pure functions in js/conflicts.js; this file
+// and all conflict marking from the pure functions in js/conflicts.js, and
+// the end-of-game detection from the pure functions in js/gameEnd.js; this file
 // only creates DOM elements from those models and contains no game logic.
 
 import { loadPuzzle } from './loader.js';
@@ -15,6 +16,7 @@ import { buildKeypadModel, getRemainingCounts } from './keypad.js';
 import { moveSelection, DIRECTIONS } from './keyboard.js';
 import { getHighlightedCells, selectCell, applySelectionToModel } from './selection.js';
 import { getConflictCells, applyConflictsToModel } from './conflicts.js';
+import { isGameComplete, getEndMessage } from './gameEnd.js';
 import {
   getSelectedNumber,
   getStrongHighlightCells,
@@ -107,19 +109,36 @@ if (board !== null) {
   let lastPressedNumber = null; // last numeric keypad button pressed (for highlighting)
 
   const keypad = document.getElementById('keypad');
+  const errorCounter = document.getElementById('error-counter');
+  const endMessage = document.getElementById('end-message');
 
-  // Renders the board and the keypad together, so the counts are updated
-  // after every move (selection change, placement or deletion).
+  // Renders the board, the keypad, the error counter and the end message
+  // together, so everything is updated after every move (selection change,
+  // placement or deletion). The error counter and the end detection are
+  // derived from the CURRENT state on every render (never cached): the
+  // counter shows state.errorCount, and the end message appears only when
+  // the pure isGameComplete says the game is over.
   function render() {
     renderBoard(board, state, selectedIndex, lastPressedNumber);
     if (keypad !== null) renderKeypad(keypad, state);
+    if (errorCounter !== null) {
+      errorCounter.textContent = `Errors: ${state.errorCount}`;
+    }
+    if (endMessage !== null) {
+      const complete = isGameComplete(state);
+      endMessage.hidden = !complete;
+      endMessage.textContent = complete ? getEndMessage(state.errorCount) : '';
+    }
   }
 
   render();
 
   // Clicking or tapping a cell selects it; selecting a second cell deselects
   // the first (selectCell is pure and always returns exactly one selection).
+  // When the game is complete the board stops accepting moves: no cell can be
+  // selected, changed or deleted (the pure isGameComplete gate).
   board.addEventListener('click', (event) => {
+    if (isGameComplete(state)) return; // game over: the board accepts no moves
     const target = event.target;
     if (!(target instanceof Element) || !target.dataset.index) return;
     const index = Number(target.dataset.index);
@@ -134,9 +153,11 @@ if (board !== null) {
   // selected cell (pure clearCell). With no cell selected, placements are a
   // no-op, but pressing a number button still selects it for highlighting.
   // After every move the board and keypad are re-rendered, so the remaining
-  // counts and the number highlights reflect the new state.
+  // counts and the number highlights reflect the new state. When the game is
+  // complete the keypad accepts no moves either (the pure isGameComplete gate).
   if (keypad !== null) {
     keypad.addEventListener('click', (event) => {
+      if (isGameComplete(state)) return; // game over: the board accepts no moves
       const target = event.target;
       if (!(target instanceof Element)) return;
       const button = target.closest('button.keypad-button');
@@ -164,8 +185,10 @@ if (board !== null) {
   // board); keys 1-9 place a number with the same pure placeNumber used by the
   // keypad; Backspace/Delete delete with the pure clearCell. After every key
   // action the board and keypad are re-rendered. Mouse/touch behaviour is
-  // unchanged.
+  // unchanged. When the game is complete the keyboard accepts no moves
+  // either (the pure isGameComplete gate).
   document.addEventListener('keydown', (event) => {
+    if (isGameComplete(state)) return; // game over: the board accepts no moves
     const key = event.key;
 
     // Arrow keys move the selection within the board.
