@@ -10,26 +10,37 @@
   <main>
     <h1>Sudoku</h1>
     <!-- Error counter: shows the number of wrong placements so far; updated
-         by js/main.js from state.errorCount on every render -->
-    <p id="error-counter" aria-live="polite"></p>
+         by js/main.js from state.errorCount on every render. role="status"
+         with aria-live="polite" announces every change to screen readers
+         without interrupting the player (T15). -->
+    <p id="error-counter" role="status" aria-live="polite"></p>
     <!-- Level selector (T12): Easy / Hard buttons; js/main.js starts a new
          game with the chosen puzzle. The active level is marked with
-         aria-pressed (bold style, not color alone) -->
+         aria-pressed (bold style, not color alone). Each button carries an
+         aria-label naming the action (T15). -->
     <div id="level-selector" role="group" aria-label="Level">
-      <button type="button" data-level="easy" aria-pressed="true">Easy</button>
-      <button type="button" data-level="hard" aria-pressed="false">Hard</button>
+      <button type="button" data-level="easy" aria-pressed="true" aria-label="Select easy level">Easy</button>
+      <button type="button" data-level="hard" aria-pressed="false" aria-label="Select hard level">Hard</button>
     </div>
     <!-- Restart button (T12): returns the current level's puzzle to its
-         initial state and zeroes the error counter; wired by js/main.js -->
-    <button type="button" id="restart-button">Restart</button>
-    <!-- Empty placeholder for the board; filled by js/main.js in later tasks -->
-    <div id="board" aria-label="Sudoku board"></div>
+         initial state and zeroes the error counter; wired by js/main.js.
+         aria-label names the action (T15). -->
+    <button type="button" id="restart-button" aria-label="Restart game">Restart</button>
+    <!-- Empty placeholder for the board; filled by js/main.js in later tasks.
+         role="group" makes the aria-label meaningful; every cell is a
+         focusable role="button" (tabindex="0") with an aria-label describing
+         its position and state, set by js/main.js on every render (T15). -->
+    <div id="board" role="group" aria-label="Sudoku board"></div>
     <!-- End-of-game message: shown by js/main.js (with the number of errors)
-         when the pure isGameComplete says the game is over -->
-    <p id="end-message" role="status" hidden></p>
+         when the pure isGameComplete says the game is over. role="alert" with
+         aria-live="assertive" announces it to screen readers as soon as it
+         appears (T15). -->
+    <p id="end-message" role="alert" aria-live="assertive" hidden></p>
     <!-- Numeric keypad (numbers 1-9 with remaining counts, plus delete);
-         filled by js/main.js from the pure keypad model (js/keypad.js) -->
-    <div id="keypad" aria-label="Numeric keypad"></div>
+         filled by js/main.js from the pure keypad model (js/keypad.js).
+         role="group" makes the aria-label meaningful; every button carries an
+         aria-label with its number and remaining count (T15). -->
+    <div id="keypad" role="group" aria-label="Numeric keypad"></div>
   </main>
   <script type="module" src="js/main.js"></script>
 </body>

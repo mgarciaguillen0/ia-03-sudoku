@@ -27,6 +27,20 @@ import { selectLevel, freshGame } from './restart.js';
 import { puzzle as easyPuzzle } from '../data/puzzle-easy.js';
 import { puzzle as hardPuzzle } from '../data/puzzle-hard.js';
 
+// Builds the accessible label of one cell (T15): its position first, then its
+// state and value, so a screen reader announces e.g. "Row 3, Column 5, empty",
+// "Row 3, Column 5, value 7, correct" or "Row 3, Column 5, value 4, wrong".
+// Pure string building from the board model entry — no game logic, no DOM.
+// The label is recomputed on every render, exactly like the cell classes.
+function cellAriaLabel(cell) {
+  const position = `Row ${cell.row + 1}, Column ${cell.col + 1}`;
+  if (cell.state === CELL_STATE.EMPTY) return `${position}, empty`;
+  const value = `value ${cell.value}`;
+  if (cell.state === CELL_STATE.INITIAL) return `${position}, ${value}, given`;
+  if (cell.state === CELL_STATE.CORRECT) return `${position}, ${value}, correct`;
+  return `${position}, ${value}, wrong`;
+}
+
 function renderBoard(boardElement, state, selectedIndex, lastPressedNumber) {
   const model = buildBoardModel(state);
   // Apply the selection classes from the pure highlight result (recalculated
@@ -47,6 +61,14 @@ function renderBoard(boardElement, state, selectedIndex, lastPressedNumber) {
   // the CURRENT state on every render (so it disappears when a wrong cell is
   // corrected or deleted). No cell state is changed; only a class is added.
   const conflictModel = applyConflictsToModel(numberModel, getConflictCells(state));
+
+  // Remember which cell held the keyboard focus before the board is rebuilt
+  // (T15): the board is re-created from scratch on every render, which would
+  // otherwise drop focus back to the document and break keyboard navigation.
+  const focused = document.activeElement;
+  const focusedIndex =
+    focused !== null && boardElement.contains(focused) ? focused.dataset.index : undefined;
+
   boardElement.textContent = ''; // clear previous render
 
   const fragment = document.createDocumentFragment();
@@ -55,9 +77,24 @@ function renderBoard(boardElement, state, selectedIndex, lastPressedNumber) {
     element.className = cell.classes.join(' ');
     element.dataset.index = String(cell.index);
     element.textContent = cell.value === 0 ? '' : String(cell.value);
+    // Accessibility (T15): every cell is keyboard reachable (tabindex="0"),
+    // exposed as a button, and labelled with its position and state. The
+    // label is rebuilt with the element on every render, so it always
+    // describes the current cell.
+    element.tabIndex = 0;
+    element.setAttribute('role', 'button');
+    element.setAttribute('aria-label', cellAriaLabel(cell));
     fragment.appendChild(element);
   }
   boardElement.appendChild(fragment);
+
+  // Put the focus back on the same cell (matched by index) when it was the
+  // focused one before the re-render. preventScroll keeps the page from
+  // jumping while playing.
+  if (focusedIndex !== undefined) {
+    const restored = boardElement.querySelector(`[data-index="${focusedIndex}"]`);
+    if (restored !== null) restored.focus({ preventScroll: true });
+  }
 }
 
 // Renders the keypad below the board from the pure keypad model (js/keypad.js).
@@ -65,7 +102,9 @@ function renderBoard(boardElement, state, selectedIndex, lastPressedNumber) {
 // remaining counts are always up to date after every move. Number buttons
 // show the number (prominent) and its remaining count (less prominent); a
 // button whose count is 0 gets the disabled attribute (dimmed style). The
-// delete button has no count and is never disabled by count.
+// delete button has no count and is never disabled by count. Every button
+// also carries an aria-label with its action and remaining count (T15), so
+// the information is announced and not only shown.
 function renderKeypad(keypadElement, state) {
   const model = buildKeypadModel(state);
   keypadElement.textContent = ''; // clear previous render
@@ -88,7 +127,7 @@ function renderKeypad(keypadElement, state) {
     } else {
       element.dataset.action = 'number';
       element.dataset.value = String(button.value);
-      element.setAttribute('aria-label', `Place ${button.value}, ${button.remaining} remaining`);
+      element.setAttribute('aria-label', `Enter number ${button.value}, ${button.remaining} remaining`);
       const value = document.createElement('span');
       value.className = 'keypad-value';
       value.textContent = String(button.value);
@@ -124,6 +163,12 @@ if (board !== null) {
   // derived from the CURRENT state on every render (never cached): the
   // counter shows state.errorCount, and the end message appears only when
   // the pure isGameComplete says the game is over.
+  // Accessibility (T15): both are aria-live regions in index.html — the
+  // counter is role="status" / aria-live="polite" and the end message is
+  // role="alert" / aria-live="assertive" — so rewriting their textContent
+  // here is what announces the change to a screen reader. The end message is
+  // unhidden BEFORE its text is written, so the alert fires on a visible
+  // element.
   function render() {
     renderBoard(board, state, selectedIndex, lastPressedNumber);
     if (keypad !== null) renderKeypad(keypad, state);

@@ -14,7 +14,9 @@
   --matsu: #3d6b52;       /* pine green: player-confirmed correct cells */
   --shu: #a63c2e;         /* vermilion: wrong cells (error accent) */
   --shu-wash: rgba(166, 60, 46, 0.12);  /* faint vermilion wash: conflicts */
-  --line: #b9b2a4;        /* thin cell lines */
+  --line: #b9b2a4;        /* thin cell lines (decorative grid) */
+  --control-line: #8f887a; /* control borders: 3.3:1 on washi-cell, meets
+                              WCAG 1.4.11 (AA) for component boundaries */
   --block-line: #2b2b2b;  /* thick 3x3 block lines */
   --sumi-soft: #6f6a5f;   /* soft ink: less prominent keypad counts */
   --focus: var(--ai);     /* focus ring: indigo, always visible */
@@ -158,6 +160,17 @@ h1 {
   cursor: pointer;
 }
 
+/* Focus (T15): every cell is keyboard reachable (tabindex="0", set by
+   js/main.js), so it gets the same clear indigo ring as the buttons, drawn
+   INSIDE the cell (negative offset) so it never overlaps the neighbouring
+   cells or the block lines. It wins over the selection / strong-highlight /
+   conflict outlines by specificity; those states keep their own non-color
+   cues (wash, weight), so focus never hides information. */
+.cell:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: -3px;
+}
+
 /* Soft highlight: the row, column and 3x3 block of the selected cell.
    A faint ai (indigo) wash with NO outline and NO weight change, so it
    reads as background tone only — clearly lighter and shape-less compared
@@ -229,7 +242,7 @@ h1 {
   min-width: 0; /* let the grid track size the button */
   min-height: 3rem; /* 48px: comfortable touch target on every screen */
   padding: 0.3rem 0.2rem;
-  border: 1px solid var(--line);
+  border: 1px solid var(--control-line);
   border-radius: 4px;
   background: var(--washi-cell);
   color: var(--sumi);
@@ -326,7 +339,7 @@ h1 {
   box-sizing: border-box;
   min-width: 4.5rem;
   padding: 0.35rem 0.9rem;
-  border: 1px solid var(--line);
+  border: 1px solid var(--control-line);
   border-radius: 4px;
   background: var(--washi-cell);
   color: var(--sumi);
