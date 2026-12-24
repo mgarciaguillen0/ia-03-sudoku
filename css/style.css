@@ -1,17 +1,23 @@
-/* Sudoku styles — minimal, functional, japanese-design spirit.
-   Palette: sumi (ink), washi (paper), ai (indigo), shu/aka (red accent).
-   Full design pass is a later task (T13); keep this minimal. */
+/* Sudoku styles — minimal, functional, japanese-design spirit (T13).
+   Palette: sumi (ink), washi (paper), ai (indigo), matsu (pine), shu/aka
+   (vermilion). Restrained, high contrast, no gradients. Every visual state
+   carries a second signal beyond color (weight, border, outline or icon), so
+   no state is ever expressed by color alone. */
 
 :root {
   --sumi: #2b2b2b;        /* ink: main text and block lines */
   --washi: #f6f1e7;       /* paper: page background */
   --washi-cell: #fbf8f1;  /* lighter paper: cell background */
-  --ai: #2c4f7c;          /* indigo: given-cell text */
+  --ai: #2c4f7c;          /* indigo: given-cell text, selection and highlights */
+  --ai-wash: rgba(44, 79, 124, 0.10);   /* faint indigo wash: soft highlights */
+  --ai-wash-strong: rgba(44, 79, 124, 0.28); /* saturated indigo wash: selection */
   --matsu: #3d6b52;       /* pine green: player-confirmed correct cells */
   --shu: #a63c2e;         /* vermilion: wrong cells (error accent) */
+  --shu-wash: rgba(166, 60, 46, 0.12);  /* faint vermilion wash: conflicts */
   --line: #b9b2a4;        /* thin cell lines */
   --block-line: #2b2b2b;  /* thick 3x3 block lines */
   --sumi-soft: #6f6a5f;   /* soft ink: less prominent keypad counts */
+  --focus: var(--ai);     /* focus ring: indigo, always visible */
 }
 
 body {
@@ -52,6 +58,7 @@ h1 {
   display: flex;
   align-items: center;
   justify-content: center;
+  position: relative; /* anchor for the state corner markers */
   box-sizing: border-box;
   border-right: 1px solid var(--line);
   border-bottom: 1px solid var(--line);
@@ -78,21 +85,24 @@ h1 {
   border-bottom: 2px solid var(--block-line);
 }
 
-/* Initial (given) cells: distinct from empty cells by weight and color,
-   never by color alone. */
+/* Initial (given) cells: the heaviest weight on the board (700) in ai
+   indigo. The weight is the second signal — entered numbers are lighter —
+   so a given is never recognised by color alone. */
 .cell-initial {
   font-weight: 700;
   color: var(--ai);
 }
 
-/* Cells written by the player: normal weight. */
+/* Empty cells: no number yet, normal weight in sumi ink — lighter than the
+   givens, never bold. */
 .cell-empty {
   font-weight: 400;
   color: var(--sumi);
 }
 
-/* Correct cells (locked): distinct from initial cells by color (matsu green
-   vs ai indigo) AND by decoration (underline), never by color alone. */
+/* Correct cells (locked): matsu pine plus a solid underline AND a small
+   corner check. The underline and the check are the non-color signals that
+   set them apart from the bold, undecorated givens. */
 .cell-correct {
   font-weight: 600;
   color: var(--matsu);
@@ -101,13 +111,36 @@ h1 {
   text-underline-offset: 3px;
 }
 
-/* Wrong cells (errors): clearly marked with shu (vermilion) and a wavy
-   underline — decoration, not color alone. They can be corrected or deleted. */
+/* Corner check: a quiet icon marking a locked, confirmed number. */
+.cell-correct::after {
+  content: '✓';
+  position: absolute;
+  top: 1px;
+  right: 2px;
+  font-size: 0.55rem;
+  line-height: 1;
+  opacity: 0.7;
+}
+
+/* Wrong cells (errors): shu vermilion plus a wavy underline AND a small
+   corner cross. The wavy line and the cross are the non-color signals; the
+   cell can still be corrected or deleted. */
 .cell-wrong {
   font-weight: 400;
   color: var(--shu);
   text-decoration: underline wavy;
   text-underline-offset: 3px;
+}
+
+/* Corner cross: a quiet icon marking a number that does not belong. */
+.cell-wrong::after {
+  content: '✕';
+  position: absolute;
+  top: 1px;
+  right: 2px;
+  font-size: 0.55rem;
+  line-height: 1;
+  opacity: 0.85;
 }
 
 /* Cells are clickable/tappable: pointer affordance. */
@@ -116,16 +149,17 @@ h1 {
 }
 
 /* Soft highlight: the row, column and 3x3 block of the selected cell.
-   Subtle ai (indigo) wash, clearly lighter than the selected cell and
-   without an outline, so the two states differ by tone AND shape. */
+   A faint ai (indigo) wash with NO outline and NO weight change, so it
+   reads as background tone only — clearly lighter and shape-less compared
+   with the selected cell and the strong number highlight. */
 .cell-highlight {
-  background: rgba(44, 79, 124, 0.10);
+  background: var(--ai-wash);
 }
 
 /* Selected-number highlighting (T09), additive to the selection highlight.
    SOFT tone: every row and column where the selected number already appears,
-   entirely — a faint ai (indigo) wash, clearly lighter than the strong tone
-   and without an outline, so the two tones differ by intensity AND shape.
+   entirely — a fainter ai wash than the selection highlight, still without
+   an outline, so the two tones differ by intensity AND shape.
    Defined BEFORE .cell-selected / .cell-conflict so those distinct marks
    keep precedence in the cascade. */
 .cell-number-soft {
@@ -143,11 +177,10 @@ h1 {
   font-weight: 700;
 }
 
-/* Selected cell: clearly visible, distinct from highlighted cells by a
-   stronger ai wash, an inset sumi outline (shape, not color alone) and
-   bold weight. */
+/* Selected cell: the strongest mark on the board — a saturated ai wash,
+   an inset sumi outline (shape, not color alone) and bold weight. */
 .cell-selected {
-  background: rgba(44, 79, 124, 0.28);
+  background: var(--ai-wash-strong);
   outline: 2px solid var(--sumi);
   outline-offset: -2px;
   font-weight: 700;
@@ -158,7 +191,7 @@ h1 {
    (vermilion) outline — a shape difference, never color alone — plus a faint
    shu wash. The wrong cell itself keeps its own 'cell-wrong' mark. */
 .cell-conflict {
-  background: rgba(166, 60, 46, 0.12);
+  background: var(--shu-wash);
   outline: 2px dotted var(--shu);
   outline-offset: -2px;
 }
@@ -195,6 +228,19 @@ h1 {
 
 .keypad-button:hover:not(:disabled) {
   border-color: var(--sumi);
+}
+
+/* Focus: a clear indigo ring, never removed (design skill: focus visible). */
+.keypad-button:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* Active (pressed): the button sinks — inset shadow and a hair of movement —
+   a shape cue on top of the border change. */
+.keypad-button:active:not(:disabled) {
+  box-shadow: inset 0 1px 3px rgba(43, 43, 43, 0.35);
+  transform: translateY(1px);
 }
 
 /* The numeric value: prominent (large, bold). */
@@ -282,6 +328,20 @@ h1 {
 #level-selector button:hover,
 #restart-button:hover {
   border-color: var(--sumi);
+}
+
+/* Focus: a clear indigo ring, never removed (design skill: focus visible). */
+#level-selector button:focus-visible,
+#restart-button:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* Active (pressed): the button sinks — inset shadow and a hair of movement. */
+#level-selector button:active,
+#restart-button:active {
+  box-shadow: inset 0 1px 3px rgba(43, 43, 43, 0.35);
+  transform: translateY(1px);
 }
 
 /* Active level: bold weight AND a solid sumi border — a shape/weight
